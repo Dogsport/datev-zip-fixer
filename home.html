@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DATEV ZIP Repair Tool</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+
+<body class="min-h-screen bg-[#f7f8ff] text-slate-900 overflow-x-hidden">
+
+  <div class="absolute top-0 left-0 w-96 h-96 bg-purple-300 rounded-full blur-3xl opacity-30 -z-10"></div>
+  <div class="absolute top-20 right-0 w-96 h-96 bg-blue-300 rounded-full blur-3xl opacity-30 -z-10"></div>
+
+  <main class="max-w-6xl mx-auto px-6 py-12">
+
+    <div class="text-center">
+      <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-r from-violet-600 to-blue-600 text-white flex items-center justify-center text-3xl shadow-xl">
+        🛠️
+      </div>
+
+      <h1 class="mt-6 text-4xl sm:text-6xl font-black tracking-tight">
+        DATEV ZIP Extract Fixer
+      </h1>
+
+      <p class="mt-4 text-lg text-slate-600">
+        Upload your Shopware document package and download a clean ZIP that opens everywhere.
+      </p>
+      <a href="index.html"
+   class="absolute top-4 right-4 px-4 py-2 rounded-xl bg-white shadow">
+   View Main Design
+</a>
+    </div>
+
+    <section class="mt-12 grid lg:grid-cols-2 gap-8 bg-white rounded-[2rem] shadow-2xl p-8 border border-white">
+
+      <div id="dropArea" class="rounded-[1.5rem] border-2 border-dashed border-violet-300 bg-violet-50/40 p-10 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-violet-50 transition">
+        <div class="w-24 h-24 rounded-full bg-white shadow flex items-center justify-center text-5xl">
+          📁
+        </div>
+
+        <h2 class="mt-6 text-2xl font-bold">Drop ZIP file here</h2>
+        <p class="text-slate-500 mt-2">or browse from your computer</p>
+
+        <input id="fileInput" type="file" accept=".zip" class="hidden" />
+
+        <button id="browseBtn" class="mt-6 px-8 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-blue-600 text-white font-bold shadow-lg hover:scale-105 transition">
+          Choose ZIP File
+        </button>
+
+        <p class="mt-5 text-sm text-slate-500">Only .zip files are supported</p>
+      </div>
+
+      <div class="flex flex-col justify-between">
+
+        <div id="fileCard" class="hidden rounded-3xl border bg-slate-50 p-5">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-violet-100 flex items-center justify-center text-3xl">
+              📦
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <p id="selectedName" class="font-bold truncate"></p>
+              <p id="selectedSize" class="text-slate-500 text-sm"></p>
+            </div>
+
+            <button id="removeBtn" class="w-10 h-10 rounded-xl bg-red-100 text-red-500 font-bold">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div id="emptyCard" class="rounded-3xl border bg-slate-50 p-6 text-center text-slate-500">
+          No ZIP file selected yet.
+        </div>
+
+        <button id="runBtn" disabled class="mt-6 w-full py-5 rounded-3xl bg-slate-300 text-slate-500 font-black text-lg cursor-not-allowed">
+          Extract & Download Fixed ZIP →
+        </button>
+
+        <p class="text-center text-sm text-slate-500 mt-4">
+          🔐 Your file is processed locally in your browser.
+        </p>
+
+      </div>
+    </section>
+
+    <section id="progressPanel" class="hidden mt-8 bg-white rounded-[2rem] shadow-xl p-8 border">
+
+      <div class="flex flex-col sm:flex-row items-center gap-8">
+
+        <div class="relative w-32 h-32">
+          <svg class="w-32 h-32 rotate-[-90deg]">
+            <circle cx="64" cy="64" r="54" stroke="#e5e7eb" stroke-width="12" fill="none"></circle>
+            <circle id="circleProgress" cx="64" cy="64" r="54" stroke="#7c3aed" stroke-width="12" fill="none"
+              stroke-linecap="round" stroke-dasharray="339.292" stroke-dashoffset="339.292"></circle>
+          </svg>
+          <div id="circleText" class="absolute inset-0 flex items-center justify-center text-2xl font-black">
+            0%
+          </div>
+        </div>
+
+        <div class="flex-1 w-full">
+          <h3 class="text-2xl font-black">Extracting files...</h3>
+          <p id="currentFile" class="mt-2 text-sm text-slate-500 truncate">Preparing...</p>
+
+          <div class="mt-5 w-full h-4 bg-slate-200 rounded-full overflow-hidden">
+            <div id="barProgress" class="h-4 bg-gradient-to-r from-violet-600 to-blue-600 rounded-full transition-all" style="width:0%"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 mt-6 text-center">
+            <div class="bg-slate-50 rounded-2xl p-4">
+              <p id="statFiles" class="font-black text-xl">0</p>
+              <p class="text-xs text-slate-500">Files</p>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-4">
+              <p id="statSize" class="font-black text-xl">0 MB</p>
+              <p class="text-xs text-slate-500">Processed</p>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-4">
+              <p id="statStatus" class="font-black text-xl">Ready</p>
+              <p class="text-xs text-slate-500">Status</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <section id="messageBox" class="hidden mt-8 rounded-3xl p-6 text-center font-bold"></section>
+
+    <section class="grid sm:grid-cols-4 gap-5 mt-10">
+      <div class="bg-white rounded-3xl p-6 shadow border">
+        <div class="text-3xl">✅</div>
+        <h3 class="mt-3 font-bold">Fixes ZIPs</h3>
+        <p class="text-sm text-slate-500 mt-2">Creates a clean archive.</p>
+      </div>
+
+      <div class="bg-white rounded-3xl p-6 shadow border">
+        <div class="text-3xl">🔐</div>
+        <h3 class="mt-3 font-bold">Private</h3>
+        <p class="text-sm text-slate-500 mt-2">No server upload.</p>
+      </div>
+
+      <div class="bg-white rounded-3xl p-6 shadow border">
+        <div class="text-3xl">🧾</div>
+        <h3 class="mt-3 font-bold">PDF Safe</h3>
+        <p class="text-sm text-slate-500 mt-2">Keeps files unchanged.</p>
+      </div>
+
+      <div class="bg-white rounded-3xl p-6 shadow border">
+        <div class="text-3xl">⚡</div>
+        <h3 class="mt-3 font-bold">Fast</h3>
+        <p class="text-sm text-slate-500 mt-2">Works in seconds.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const browseBtn = document.getElementById("browseBtn");
+    const dropArea = document.getElementById("dropArea");
+    const runBtn = document.getElementById("runBtn");
+    const removeBtn = document.getElementById("removeBtn");
+
+    const fileCard = document.getElementById("fileCard");
+    const emptyCard = document.getElementById("emptyCard");
+    const selectedName = document.getElementById("selectedName");
+    const selectedSize = document.getElementById("selectedSize");
+
+    const progressPanel = document.getElementById("progressPanel");
+    const circleProgress = document.getElementById("circleProgress");
+    const circleText = document.getElementById("circleText");
+    const barProgress = document.getElementById("barProgress");
+    const currentFile = document.getElementById("currentFile");
+    const statFiles = document.getElementById("statFiles");
+    const statSize = document.getElementById("statSize");
+    const statStatus = document.getElementById("statStatus");
+    const messageBox = document.getElementById("messageBox");
+
+    let selectedFile = null;
+
+    browseBtn.onclick = () => fileInput.click();
+    dropArea.onclick = () => fileInput.click();
+
+    fileInput.onchange = () => setFile(fileInput.files[0]);
+
+    dropArea.ondragover = (e) => {
+      e.preventDefault();
+      dropArea.classList.add("scale-[1.02]", "bg-violet-100");
+    };
+
+    dropArea.ondragleave = () => {
+      dropArea.classList.remove("scale-[1.02]", "bg-violet-100");
+    };
+
+    dropArea.ondrop = (e) => {
+      e.preventDefault();
+      dropArea.classList.remove("scale-[1.02]", "bg-violet-100");
+      setFile(e.dataTransfer.files[0]);
+    };
+
+    removeBtn.onclick = () => {
+      selectedFile = null;
+      fileInput.value = "";
+      fileCard.classList.add("hidden");
+      emptyCard.classList.remove("hidden");
+      runBtn.disabled = true;
+      runBtn.className = "mt-6 w-full py-5 rounded-3xl bg-slate-300 text-slate-500 font-black text-lg cursor-not-allowed";
+      messageBox.classList.add("hidden");
+      progressPanel.classList.add("hidden");
+    };
+
+    function setFile(file) {
+      messageBox.classList.add("hidden");
+
+      if (!file) return;
+
+      if (!file.name.toLowerCase().endsWith(".zip")) {
+        showMessage("Please choose a ZIP file only.", "error");
+        return;
+      }
+
+      selectedFile = file;
+
+      selectedName.textContent = file.name;
+      selectedSize.textContent = formatBytes(file.size);
+
+      fileCard.classList.remove("hidden");
+      emptyCard.classList.add("hidden");
+
+      runBtn.disabled = false;
+      runBtn.className = "mt-6 w-full py-5 rounded-3xl bg-gradient-to-r from-violet-600 to-blue-600 text-white font-black text-lg shadow-xl hover:scale-[1.02] transition";
+    }
+
+    runBtn.onclick = async () => {
+      if (!selectedFile) return;
+
+      progressPanel.classList.remove("hidden");
+      messageBox.classList.add("hidden");
+      resetProgress();
+
+      runBtn.disabled = true;
+      statStatus.textContent = "Working";
+
+      try {
+        currentFile.textContent = "Reading ZIP...";
+        const originalZip = await JSZip.loadAsync(selectedFile);
+        const fixedZip = new JSZip();
+
+        const folderName = selectedFile.name.replace(/\.zip$/i, "") + "_extracted";
+        const folder = fixedZip.folder(folderName);
+
+        const files = [];
+
+        originalZip.forEach((relativePath, zipEntry) => {
+          if (!zipEntry.dir) {
+            files.push({ relativePath, zipEntry });
+          }
+        });
+
+        let processed = 0;
+        let processedSize = 0;
+
+        for (const item of files) {
+          const blob = await item.zipEntry.async("blob");
+
+          const cleanPath = item.relativePath
+            .replace(/\\/g, "/")
+            .replace(/^\/+/, "");
+
+          folder.file(cleanPath, blob);
+
+          processed++;
+          processedSize += blob.size;
+
+          const percent = Math.round((processed / files.length) * 100);
+
+          updateProgress(percent, processed, files.length, processedSize, cleanPath);
+        }
+
+        currentFile.textContent = "Creating fixed ZIP file...";
+
+        const fixedBlob = await fixedZip.generateAsync({
+          type: "blob",
+          compression: "DEFLATE",
+          compressionOptions: { level: 6 }
+        });
+
+        const downloadName = selectedFile.name.replace(/\.zip$/i, "") + "_fixed.zip";
+
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(fixedBlob);
+        link.download = downloadName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        statStatus.textContent = "Done";
+        showMessage("✅ Fixed ZIP downloaded successfully.", "success");
+
+      } catch (err) {
+        console.error(err);
+        statStatus.textContent = "Error";
+        showMessage("❌ Could not process this ZIP file.", "error");
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
+    function updateProgress(percent, processed, total, size, filename) {
+      const circumference = 339.292;
+      const offset = circumference - (percent / 100) * circumference;
+
+      circleProgress.style.strokeDashoffset = offset;
+      circleText.textContent = percent + "%";
+      barProgress.style.width = percent + "%";
+
+      currentFile.textContent = "Processing: " + filename;
+      statFiles.textContent = processed + " / " + total;
+      statSize.textContent = formatBytes(size);
+    }
+
+    function resetProgress() {
+      circleProgress.style.strokeDashoffset = "339.292";
+      circleText.textContent = "0%";
+      barProgress.style.width = "0%";
+      currentFile.textContent = "Preparing...";
+      statFiles.textContent = "0";
+      statSize.textContent = "0 MB";
+      statStatus.textContent = "Ready";
+    }
+
+    function showMessage(text, type) {
+      messageBox.textContent = text;
+      messageBox.classList.remove("hidden");
+
+      if (type === "success") {
+        messageBox.className = "mt-8 rounded-3xl p-6 text-center font-bold bg-green-50 text-green-700 border border-green-200";
+      } else {
+        messageBox.className = "mt-8 rounded-3xl p-6 text-center font-bold bg-red-50 text-red-700 border border-red-200";
+      }
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      const sizes = ["B", "KB", "MB", "GB"];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return (bytes / Math.pow(1024, i)).toFixed(1) + " " + sizes[i];
+    }
+  </script>
+
+</body>
+</html>
